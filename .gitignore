@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+.env
+.env.local
+
+# Cache (disk TTL cache written at runtime)
+cache/
+*.cache
+.cache/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Datasets are generated artifacts (re-download via scripts/download_history.py)
+datasets/
