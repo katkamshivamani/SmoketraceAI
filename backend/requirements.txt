@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+pydantic>=2
+shapely
+numpy
+pandas
+scikit-learn
+requests
+python-dotenv
+pytest
+httpx
+geopandas
+pyproj
