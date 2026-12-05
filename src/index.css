@@ -1,0 +1,21 @@
+/* src/index.css */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom properties for the theme */
+:root {
+  --background: #0B1220;
+  --card: #151F30;
+  --border: #233149;
+  --foreground: #FFFFFF;
+  --muted: #8892B0;
+  --muted-foreground: #A8B2D1;
+  --fire: #FF6B35;
+  --alertRed: #E74C3C;
+  --cyan: #00B4D8;
+  --cyanLight: #E0F7FA;
+  --green: #27AE60;
+  --greenLight: #D5F5E3;
+  --orange: #FF8C00;
+}
