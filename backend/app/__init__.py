@@ -1,0 +1,3 @@
+"""
+SmokeTrace AI App Package.
+"""
