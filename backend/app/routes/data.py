@@ -78,7 +78,7 @@ def parse_bbox(bbox_str: str) -> Tuple[float, float, float, float]:
 @router.get("/fires", response_model=FetchResult[FireRecord])
 def fires_endpoint(
     bbox: str = Query(default="68.0,6.0,98.0,36.0", description="Bounding box as 'west,south,east,north'"),
-    days: int = Query(default=1, ge=1, le=10, description="Number of days of FIRMS data to retrieve (1-10)"),
+    days: int = Query(default=1, ge=1, le=30, description="Number of days of FIRMS data to retrieve (1-30; >5 days auto-chunks into 5-day API blocks)"),
     source: str = Query(default="VIIRS_NOAA20_NRT", description="FIRMS source(s), comma-separated"),
 ) -> FetchResult[FireRecord]:
     """
@@ -162,7 +162,7 @@ def weather_endpoint_post(
 @router.get("/snapshot", response_model=DataSnapshot)
 def snapshot_endpoint(
     bbox: str = Query(default="68.0,6.0,98.0,36.0", description="Bounding box as 'west,south,east,north'"),
-    days: int = Query(default=1, ge=1, le=10, description="Number of days of FIRMS data"),
+    days: int = Query(default=1, ge=1, le=30, description="Number of days of FIRMS data (1-30; >5 auto-chunks)"),
 ) -> DataSnapshot:
     """
     Get unified data snapshot: fires + air quality + weather in single call.

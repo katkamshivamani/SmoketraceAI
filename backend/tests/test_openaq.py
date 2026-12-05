@@ -64,7 +64,7 @@ class TestGetAirQuality:
         # Use a recent timestamp to avoid delay threshold
         recent_time = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
         
-        # Mock locations response
+        # Mock locations response (sensors carry id + parameter, as in real v3 API)
         loc_response = {
             "results": [{
                 "id": 3841,
@@ -74,13 +74,14 @@ class TestGetAirQuality:
             }]
         }
         
-        # Mock latest measurements response
+        # Mock latest measurements response. Real /latest records carry only
+        # sensorsId (no parameter field); the parameter is resolved from the
+        # location's sensors array.
         meas_response = {
             "results": [{
-                "parameter": {"name": "pm25", "units": "µg/m³"},
                 "value": 45.5,
                 "datetime": {"utc": recent_time},
-                "sensorId": 10243,
+                "sensorsId": 10243,
             }]
         }
         
@@ -115,13 +116,14 @@ class TestGetAirQuality:
         
         loc_response = {"results": [{"id": 1, "name": "Test", "coordinates": {"latitude": 12.97, "longitude": 77.59}, "sensors": [{"id": 1, "parameter": {"name": "pm25", "units": "ug/m3"}}]}]}
         
-        # One valid, one negative, one too high, one None
+        # One valid, one negative, one too high, one None (measurements carry
+        # only sensorsId; parameter comes from the location sensors array).
         meas_response = {
             "results": [
-                {"parameter": {"name": "pm25", "units": "ug/m3"}, "value": 45.5, "datetime": {"utc": "2026-12-05T09:00:00Z"}, "sensorId": 1},
-                {"parameter": {"name": "pm25", "units": "ug/m3"}, "value": -10, "datetime": {"utc": "2026-12-05T09:00:00Z"}, "sensorId": 1},
-                {"parameter": {"name": "pm25", "units": "ug/m3"}, "value": 5000, "datetime": {"utc": "2026-12-05T09:00:00Z"}, "sensorId": 1},
-                {"parameter": {"name": "pm25", "units": "ug/m3"}, "value": None, "datetime": {"utc": "2026-12-05T09:00:00Z"}, "sensorId": 1},
+                {"value": 45.5, "datetime": {"utc": "2026-12-05T09:00:00Z"}, "sensorsId": 1},
+                {"value": -10, "datetime": {"utc": "2026-12-05T09:00:00Z"}, "sensorsId": 1},
+                {"value": 5000, "datetime": {"utc": "2026-12-05T09:00:00Z"}, "sensorsId": 1},
+                {"value": None, "datetime": {"utc": "2026-12-05T09:00:00Z"}, "sensorsId": 1},
             ]
         }
         
@@ -156,7 +158,7 @@ class TestGetAirQuality:
         # Old measurement (10 hours ago)
         old_time = (datetime.now(timezone.utc) - timedelta(hours=10)).isoformat().replace("+00:00", "Z")
         meas_response = {
-            "results": [{"parameter": {"name": "pm25", "units": "ug/m3"}, "value": 45.5, "datetime": {"utc": old_time}, "sensorId": 1}]
+            "results": [{"value": 45.5, "datetime": {"utc": old_time}, "sensorsId": 1}]
         }
         
         mock_resp1 = MagicMock()
@@ -191,8 +193,8 @@ class TestGetAirQuality:
         
         meas_response = {
             "results": [
-                {"parameter": {"name": "pm25", "units": "ug/m3"}, "value": 45.5, "datetime": {"utc": recent_time}, "sensorId": 1},
-                {"parameter": {"name": "pm25", "units": "ug/m3"}, "value": 46.0, "datetime": {"utc": recent_time}, "sensorId": 1},  # Same time
+                {"value": 45.5, "datetime": {"utc": recent_time}, "sensorsId": 1},
+                {"value": 46.0, "datetime": {"utc": recent_time}, "sensorsId": 1},  # Same time
             ]
         }
         

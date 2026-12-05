@@ -115,10 +115,14 @@ class TestGetFires:
         mock_settings.FIRE_DELAY_THRESHOLD_HOURS = 3.0
         mock_settings.CACHE_TTL_FIRE_SEC = 600
         
-        # Mock CSV response
-        csv_data = """latitude,longitude,acq_date,acq_time,frp,confidence,satellite,instrument,daynight
-12.97,77.59,2026-12-05,0830,15.2,n,NOAA-20,VIIRS,D
-13.01,77.62,2026-12-05,0900,22.5,h,NOAA-20,VIIRS,D"""
+        # Use a fresh (now-anchored) timestamp so the test is deterministic
+        # against the 3h delay threshold regardless of when the suite runs.
+        now = datetime.now(timezone.utc)
+        date_str = now.strftime("%Y-%m-%d")
+        time_str = now.strftime("%H%M")
+        csv_data = f"""latitude,longitude,acq_date,acq_time,frp,confidence,satellite,instrument,daynight
+12.97,77.59,{date_str},{time_str},15.2,n,NOAA-20,VIIRS,D
+13.01,77.62,{date_str},{time_str},22.5,h,NOAA-20,VIIRS,D"""
         
         mock_resp = MagicMock()
         mock_resp.status_code = 200

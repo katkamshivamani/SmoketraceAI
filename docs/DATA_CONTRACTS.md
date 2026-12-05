@@ -225,7 +225,7 @@ Used by Person 2 to train models on historical weather. Dates formatted `YYYY-MM
 | Endpoint | Method | Query Parameters | Description |
 |---|---|---|---|
 | `/api/data/health` | GET | None | Config status (keys set/missing, mock mode flag, last fetch times) |
-| `/api/data/fires` | GET | `bbox=w,s,e,n&days=1&source=VIIRS_NOAA20_NRT` | Fire detections (`FetchResult[FireRecord]`) |
+| `/api/data/fires` | GET | `bbox=w,s,e,n&days=1&source=VIIRS_NOAA20_NRT` | Fire detections (`FetchResult[FireRecord]`). `days` is 1–30; values >5 are auto-chunked into 5-day API blocks. |
 | `/api/data/air-quality` | GET | `bbox=w,s,e,n&parameter=pm25` | AQ station measurements (`FetchResult[AirQualityRecord]`) |
 | `/api/data/stations` | GET | `bbox=w,s,e,n` | AQ station list & metadata |
 | `/api/data/weather` | GET | `lat=12.97&lon=77.59` | Single point weather (`FetchResult[WeatherRecord]`) |

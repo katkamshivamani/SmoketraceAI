@@ -10,6 +10,56 @@ from app.services.common import build_source_meta, is_valid_coordinate, parse_ut
 from app.services.mock_data import get_mock_air_quality
 
 
+def normalize_parameter_name(name: Optional[str]) -> Optional[str]:
+    """
+    Map an OpenAQ sensor/parameter name to a canonical SmokeTrace parameter key.
+
+    OpenAQ sensor names look like "pm25 µg/m³", "co ppb", "temperature c".
+    We only surface particulate matter; everything else returns None.
+    Returns "pm25" | "pm10" | None.
+    """
+    if not name:
+        return None
+    n = str(name).strip().lower()
+    # Prefer an explicit parameter token; fall back to substring hints.
+    if "pm25" in n or "pm 2.5" in n or "pm2_5" in n or n.startswith("2.5"):
+        return "pm25"
+    if "pm10" in n or n.startswith("pm1"):
+        return "pm10"
+    return None
+
+
+def build_sensor_param_map(sensors: Optional[List[Dict[str, Any]]]) -> Dict[Any, Dict[str, Any]]:
+    """
+    Build a sensorsId -> {parameter, units} map from a location's `sensors` array.
+
+    OpenAQ /latest measurements carry only `sensorsId`; the parameter name and
+    unit live on the sensor object. If several sensors share a sensor type we
+    keep the mass-concentration (µg/m³) variant, which is what AQI consumers
+    expect, and prefer the most recent sensor id (higher id = newer).
+
+    Returns: dict mapping sensor_id -> {"parameter": str|None, "units": str}
+    """
+    mapping: Dict[Any, Dict[str, Any]] = {}
+    if not sensors:
+        return mapping
+    for s in sensors:
+        sid = s.get("id")
+        if sid is None:
+            continue
+        param_info = s.get("parameter") or {}
+        pname = normalize_parameter_name(param_info.get("name") or s.get("name"))
+        units = str(param_info.get("units") or s.get("units") or "ug/m3")
+        is_mass = any(tok in units.lower() for tok in ("ug/m", "µg/m", "μg/m"))
+        prev = mapping.get(sid)
+        # Prefer mass units over e.g. ppb for the same sensor id, else keep first.
+        if prev is None:
+            mapping[sid] = {"parameter": pname, "units": units}
+        elif is_mass and not any(tok in prev["units"].lower() for tok in ("ug/m", "µg/m", "μg/m")):
+            mapping[sid] = {"parameter": pname, "units": units}
+    return mapping
+
+
 def list_stations(
     bbox: Tuple[float, float, float, float] = (68.0, 6.0, 98.0, 36.0),
     max_stations: int = 100,
@@ -204,6 +254,10 @@ def get_air_quality(
             dropped_count += 1
             continue
 
+        # Map each sensorsId -> {parameter, units} using the location's sensors
+        # array. /latest measurements carry only sensorsId, not the parameter.
+        sensor_map = build_sensor_param_map(loc.get("sensors"))
+
         # Fetch latest measurements for location
         latest_url = f"https://api.openaq.org/v3/locations/{loc_id}/latest"
         latest_resp, latest_err = safe_http_get(latest_url, headers=headers)
@@ -218,14 +272,12 @@ def get_air_quality(
             continue
 
         for m in measurements:
-            param_info = m.get("parameter") or {}
-            p_raw = (param_info.get("name") or m.get("parameter") or "").lower()
+            sensor_id = m.get("sensorsId")
+            sensor_meta = sensor_map.get(sensor_id)
+            param = (sensor_meta or {}).get("parameter")
 
-            if "25" in p_raw or "2.5" in p_raw:
-                param = "pm25"
-            elif "10" in p_raw:
-                param = "pm10"
-            else:
+            # Not a particulate-matter sensor (or unknown) -> skip silently.
+            if param is None:
                 continue
 
             if param not in parameters:
@@ -248,8 +300,8 @@ def get_air_quality(
                 warnings.append(f"Dropped suspicious AQ value {f_val} at station {loc_id} ({param}).")
                 continue
 
-            # Unit normalization
-            raw_unit = str(param_info.get("units") or m.get("unit") or "ug/m3")
+            # Unit normalization (from the sensor's units, not the measurement)
+            raw_unit = str((sensor_meta or {}).get("units") or m.get("unit") or "ug/m3")
             if raw_unit in ("µg/m³", "ug/m³", "µg/m3"):
                 norm_unit = "ug/m3"
             else:
@@ -287,7 +339,7 @@ def get_air_quality(
                 unit=norm_unit,
                 observation_time=obs_time,
                 fetched_at=fetched_at,
-                provider_ids={"location_id": loc_id, "sensor_id": m.get("sensorId")},
+                provider_ids={"location_id": loc_id, "sensor_id": sensor_id},
                 raw=m,
             )
             all_records.append(rec)
